@@ -94,7 +94,7 @@ input[readonly]{opacity:.75;border-style:dashed}
     </div>
     <div class="row">
       <div style="grid-column:1/-1"><label for="payBtn">Cash paid out during day</label><button type="button" class="sec payb" id="payBtn"><b id="payTot">B$ 0.00</b><span id="payCnt">Add items ›</span></button><input type="hidden" id="payout"><p class="hint">List each purchase paid from the till</p></div>
-      <div class="adm"><label for="tol">Allowed difference (B$)</label><input type="number" id="tol" inputmode="decimal" step="0.01" value="0.50"></div>
+      <input type="hidden" id="tol" value="0">
     </div>
     <button class="sec" id="saveOpen">Save opening</button>
     <span id="msg1" class="hint"></span>
@@ -217,7 +217,7 @@ input[readonly]{opacity:.75;border-style:dashed}
   <div class="hhead"><h2>Past days</h2><div class="acts"><button class="sec" id="exp">Export CSV</button></div></div>
   <p class="small" id="laterM"></p>
   <div class="scroll"><table><thead><tr><th>Date</th><th>Status</th><th>Opening</th><th>Paid out</th><th class="adm">Cash sales</th><th class="adm">Cash diff</th><th class="adm">Card diff</th><th class="adm">Bank diff</th><th>Banked</th><th>Kept</th><th class="adm">Total sales</th></tr></thead><tbody id="hbody"><tr><td colspan="11">Loading…</td></tr></tbody></table></div>
-  <p class="small">Tap a day to open it again. Differences: positive = more than expected, negative = short.</p>
+  <p class="small">Tap a day to open it again. Differences: B$0.00 or more is fine; a negative amount (short) is shown in red.</p>
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -373,7 +373,7 @@ $('types').addEventListener('change',e=>{const s=e.target.closest('select');if(!
 function check(label,exp,act,tol,extra,skip){
   if(act===null&&skip&&Math.abs(exp)<0.005)return{label,exp,act,diff:0,ok:true,none:true,extra};
   if(act===null)return{label,exp,act,diff:null,ok:null,extra};
-  const diff=Math.round((act-exp)*100)/100;return{label,exp,act,diff,ok:Math.abs(diff)<=tol,extra};
+  const diff=Math.round((act-exp)*100)/100;return{label,exp,act,diff,ok:diff>=0,extra};
 }
 function calc(){
   const t=totals();const tol=val('tol')??0;const open=val('opening')??0;const pay=val('payout')??0;
@@ -387,16 +387,16 @@ function calc(){
   ];
   $('checks').innerHTML=cs.map(c=>{
     if(c.none)return '<div class="chk"><h3>'+c.label+'<span class="tag">No sales today</span></h3></div>';
-    const tag=c.ok===null||!have?'<span class="tag">Waiting</span>':c.ok?'<span class="tag ok">Tallies</span>':'<span class="tag bad">'+(c.diff<0?'Short':'Over')+' '+fmt(Math.abs(c.diff))+'</span>';
+    const tag=c.ok===null||!have?'<span class="tag">Waiting</span>':c.ok?(c.diff>0?'<span class="tag ok">Over '+fmt(c.diff)+'</span>':'<span class="tag ok">Tallies</span>'):'<span class="tag bad">'+'Short '+fmt(Math.abs(c.diff))+'</span>';
     return '<div class="chk"><h3>'+c.label+tag+'</h3><div class="nums"><div><span>Expected</span><b>'+(have?fmt(c.exp):'—')+'</b></div><div><span>Actual</span><b>'+(c.act===null?'—':fmt(c.act))+'</b></div><div><span>Difference</span><b class="'+(c.diff===null||!have?'':c.ok?'pos':'neg')+'">'+(c.diff===null||!have?'—':sfmt(c.diff))+'</b></div></div>'+(c.extra&&have?'<p class="small">'+esc(c.extra)+'</p>':'')+'</div>'
   }).join('')+(have&&t.later?'<p class="small">'+fmt(t.later)+' from GoMamam is paid at month end, so it is not checked today.</p>':'')+(have&&t.other?'<p class="small">'+fmt(t.other)+' in "Other / ignore" is not checked.</p>':'');
   const v=$('verdict');
   if(!have){v.className='verdict wait';v.innerHTML='<h2>Waiting for figures</h2><p>Upload the Loyverse sales file in step 2.</p>';return cs}
   const done=cs.filter(c=>c.ok!==null&&!c.none),bad=done.filter(c=>!c.ok);
-  const sales=t.cash+t.card+t.transfer+t.later+t.other,N=cs.length;
+  const sales=t.cash+t.card+t.transfer+t.later+t.other,N=cs.filter(c=>!c.none).length;
   if(!done.length&&!cs.some(c=>c.none&&false)){v.className='verdict wait';v.innerHTML='<h2>Sales '+fmt(sales)+'</h2><p>Now enter what you have in step 3.</p>'}
-  else if(bad.length){const net=bad.reduce((a,c)=>a+c.diff,0);v.className='verdict bad';v.innerHTML='<h2>'+bad.map(c=>c.label).join(', ')+' '+(bad.length>1?'do':'does')+' not tally</h2><p>Net difference '+sfmt(net)+' · total sales '+fmt(sales)+'</p>'}
-  else{v.className='verdict';v.innerHTML='<h2>'+(done.length===N?'Everything tallies':'Tallies so far')+'</h2><p>Total sales '+fmt(sales)+(done.length<N?' · '+(N-done.length)+' check(s) still to enter':'')+'</p>'}
+  else if(bad.length){const net=bad.reduce((a,c)=>a+c.diff,0);v.className='verdict bad';v.innerHTML='<h2>'+bad.map(c=>c.label).join(', ')+' '+(bad.length>1?'are':'is')+' short</h2><p>Total short '+fmt(Math.abs(net))+' · total sales '+fmt(sales)+'</p>'}
+  else{v.className='verdict';const ov=done.filter(c=>c.diff>0);v.innerHTML='<h2>'+(done.length===N?(ov.length?'Nothing short':'Everything tallies'):'Nothing short so far')+'</h2><p>'+(ov.length?'Over: '+ov.map(c=>c.label+' '+fmt(c.diff)).join(', ')+' · ':'')+'Total sales '+fmt(sales)+(done.length<N?' · '+(N-done.length)+' check(s) still to enter':'')+'</p>'}
   return cs;
 }
 
@@ -449,8 +449,8 @@ const isChecked=d=>!!(d&&((d.types&&d.types.length)||d.checked));
 function status(d){
   if(!isChecked(d))return '<span class="st">Waiting for admin</span>';
   if(role==='staff')return '<span class="st ok">Checked</span>';
-  const tl=d.tol??0.5;const bad=[d.cashDiff,d.cardDiff,d.bibdDiff,d.baidDiff,d.qpDiff,d.bibdDiff===undefined?d.trfDiff:null].some(x=>x!=null&&Math.abs(x)>tl+1e-9);
-  return bad?'<span class="st bad">Does not tally</span>':'<span class="st ok">Tallies</span>';
+  const bad=[d.cashDiff,d.cardDiff,d.bibdDiff,d.baidDiff,d.qpDiff,d.bibdDiff===undefined?d.trfDiff:null].some(x=>x!=null&&x<-0.004);
+  return bad?'<span class="st bad">Short</span>':'<span class="st ok">Tallies</span>';
 }
 function renderHist(){renderLater();prefillOpening();
   const c=n=>n==null?'—':'<span class="'+(Math.abs(n)<0.005?'':n<0?'neg':'pos')+'">'+sfmt(n)+'</span>';
