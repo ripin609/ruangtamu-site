@@ -1,1 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tamu Cafe daily cash-up</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--panel:#10335a;--deep:#071b30;--ink:#fff;--soft:#b9cde3;--sky:#8fd3ff;--pink:#ff5c8a;--line:#24507e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.05;font-weight:300}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+input,select,textarea,button{font:inherit;font-size:16px;color:var(--ink)}
+input,select,textarea{width:100%;background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
+button{min-height:44px;border-radius:10px;border:0;padding:10px 16px;font-weight:600;cursor:pointer}
+.pri{background:var(--sky);color:#0a2540}.sec{background:transparent;border:1px solid var(--sky);color:var(--sky)}
+.payb{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left}.payb b{font-size:20px;color:var(--ink);white-space:nowrap}.payb span{white-space:nowrap}
+body.payopen{overflow:hidden}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="locked">
+
+<style>
+#lock{position:fixed;inset:0;background:var(--bg);z-index:9;display:grid;place-items:center;padding:18px}
+#lock[hidden]{display:none}
+#lock form{width:min(360px,100%);background:var(--panel);border-radius:16px;padding:24px}
+#lock h2{font-size:30px;margin-bottom:6px}
+#lock input{font-size:24px;letter-spacing:.3em;text-align:center;margin:14px 0 10px}
+#lock button{width:100%}
+#lockmsg{min-height:22px;color:var(--pink);font-size:14px;margin:8px 0 0}
+body.locked main,body.locked header,body.locked #hist{display:none}
+</style>
+<div id="lock"><form id="lockf" autocomplete="off">
+  <h2>Tamu Cafe cash-up</h2>
+  <p class="hint">Enter your staff or admin PIN.</p>
+  <label for="pin" class="hint">PIN</label>
+  <input type="password" id="pin" inputmode="numeric" autocomplete="off" required>
+  <button class="pri" type="submit" id="pinbtn">Unlock</button>
+  <p id="lockmsg"></p>
+</form></div>
+
+<style>
+header{padding:28px 0 10px}
+header h1{font-size:clamp(32px,6vw,52px)}
+header p{color:var(--soft);margin:8px 0 0;max-width:62ch}
+</style>
+<header class="wrap">
+  <h1>Tamu Cafe daily cash-up</h1>
+  <p class="hint" id="roleTag" data-web="1"></p>
+  <p><button class="sec" id="lockBtn" type="button" style="float:right;margin-left:10px">Lock</button>Enter the opening petty cash, upload the Loyverse sales file after closing, then key in what you actually have. Each payment type shows if it tallies.</p>
+</header>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;padding:18px 0}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.step{background:var(--panel);border-radius:16px;padding:18px;margin-bottom:18px}
+.step h2{font-size:24px;margin-bottom:14px;display:flex;gap:10px;align-items:baseline}
+.step h2 b{font-weight:700;color:var(--sky);font-size:18px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px}
+.hint{font-size:13px;color:var(--soft);margin:4px 0 0}
+.drop{display:block;border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;cursor:pointer;color:var(--soft)}
+.drop:hover,.drop.on{border-color:var(--sky);color:var(--ink)}
+.drop input{display:none}
+.drop strong{display:block;color:var(--sky);font-size:18px}
+#types table{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
+#types td,#types th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+#types td.n,#types th.n{text-align:right;white-space:nowrap}
+#types select{min-height:38px;padding:6px 8px}
+.warn{color:var(--pink);font-size:14px;margin-top:8px}
+body.staff #step2,body.staff #verdict,body.staff #checks,body.staff .adm{display:none}.staffonly{display:none}body.staff .staffonly{display:block}
+.st{font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--panel);color:var(--soft)}.st.ok{background:var(--sky);color:#0a2540}.st.bad{background:var(--pink);color:#2a0612}
+.otot{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--deep);border-radius:12px;padding:12px 14px}.otot b{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+input[readonly]{opacity:.75;border-style:dashed}
+.dep{background:var(--deep);border-radius:12px;padding:14px 16px}.dep b{display:block;font-size:28px;font-weight:600;font-variant-numeric:tabular-nums}
+#depList{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#depList span{background:var(--panel);border-radius:99px;padding:3px 10px;font-size:14px}
+.crow .of{display:block;font-size:13px;font-weight:400;color:var(--soft)}
+</style>
+<main class="wrap grid">
+<div>
+  <section class="step">
+    <h2><b>1</b>Start of day</h2>
+    <div class="row">
+      <div><label for="date">Date</label><input type="date" id="date"></div>
+      <div><label for="cfwd">Carried forward (B$)</label><input type="number" id="cfwd" inputmode="decimal" step="0.01" placeholder="0.00"><p class="hint" id="openHint">Petty cash kept from the previous day</p></div>
+      <div><label for="topup">Top-up added (B$)</label><input type="number" id="topup" inputmode="decimal" step="0.01" min="0" placeholder="0.00"><p class="hint">Extra cash put into the till, if any</p></div>
+      <div class="otot" style="grid-column:1/-1"><span>Opening petty cash</span><b id="openTot">B$ 0.00</b><input type="hidden" id="opening"></div>
+    </div>
+    <div class="row">
+      <div style="grid-column:1/-1"><label for="payBtn">Cash paid out during day</label><button type="button" class="sec payb" id="payBtn"><b id="payTot">B$ 0.00</b><span id="payCnt">Add items ›</span></button><input type="hidden" id="payout"><p class="hint">List each purchase paid from the till</p></div>
+      <div class="adm"><label for="tol">Allowed difference (B$)</label><input type="number" id="tol" inputmode="decimal" step="0.01" value="0.50"></div>
+    </div>
+    <button class="sec" id="saveOpen">Save opening</button>
+    <span id="msg1" class="hint"></span>
+  </section>
+
+  <section class="step" id="step2">
+    <h2><b>2</b>Loyverse sales <span class="tag">Admin</span></h2>
+    <label class="drop" id="drop"><input type="file" id="file" accept=".xlsx,.xls,.csv"><strong>Upload sales file</strong>Loyverse → Reports → Sales by payment type → Export (CSV or Excel)</label>
+    <p id="fileinfo" class="hint"></p>
+    <div id="types"></div>
+  </section>
+
+  <section class="step">
+    <h2><b>3</b>What you actually have</h2>
+    <div class="row">
+      <div style="grid-column:1/-1"><label for="cntBtn">Cash counted in till</label><button type="button" class="sec payb" id="cntBtn"><b id="cntTot">Not counted</b><span>Count notes &amp; coins ›</span></button><input type="hidden" id="cashCount"><p class="hint">Count everything in the till, including the opening float</p></div>
+      <div><label for="cardBank">Card total (B$)</label><input type="number" id="cardBank" inputmode="decimal" step="0.01"><p class="hint">From card terminal settlement or bank</p></div>
+      <div><label for="bibdBank">BIBD transfers received (B$)</label><input type="number" id="bibdBank" inputmode="decimal" step="0.01"><p class="hint">Online transfers into the BIBD account</p></div>
+      <div><label for="baidBank">Baiduri transfers received (B$)</label><input type="number" id="baidBank" inputmode="decimal" step="0.01"><p class="hint">Online transfers into the Baiduri account</p></div>
+      <div><label for="qpBank">QuickPay received (B$)</label><input type="number" id="qpBank" inputmode="decimal" step="0.01"><p class="hint">QuickPay payments into the BIBD account</p></div>
+    </div>
+    <div class="row"><div><label for="countBy">Counted by</label><input id="countBy" autocomplete="off" placeholder="Name"></div></div>
+    <label for="notes">Notes</label><textarea id="notes" rows="2" placeholder="Anything to explain a difference"></textarea>
+  </section>
+  <section class="step">
+    <h2><b>4</b>Bank in and petty cash</h2>
+    <div class="row"><div style="grid-column:1/-1"><label for="cfBtn">Petty cash kept for tomorrow</label><button type="button" class="sec payb" id="cfBtn"><b id="cfTot">Not counted</b><span>Count notes &amp; coins ›</span></button><p class="hint">This becomes tomorrow's opening petty cash</p></div></div>
+    <div class="dep"><span class="hint">Cash to bank in</span><b id="depTot">—</b><div id="depList"></div><p id="depWarn" class="warn"></p></div>
+  </section>
+</div>
+
+<style>
+#result{position:sticky;top:12px;align-self:start}
+@media(max-width:860px){#result{position:static}}
+.verdict{border-radius:16px;padding:22px;background:var(--sky);color:#0a2540;margin-bottom:14px}
+.verdict.bad{background:var(--pink);color:#2a0612}
+.verdict.wait{background:var(--panel);color:var(--ink)}
+.verdict h2{font-size:clamp(28px,4.5vw,42px);font-weight:600}
+.verdict p{margin:6px 0 0}
+.chk{background:var(--panel);border-radius:16px;padding:16px 18px;margin-bottom:12px}
+.chk h3{font-size:22px;font-weight:600;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tag{font-size:14px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--deep);color:var(--soft)}
+.tag.ok{background:var(--sky);color:#0a2540}.tag.bad{background:var(--pink);color:#2a0612}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.nums span{display:block;font-size:13px;color:var(--soft)}
+.nums b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.small{font-size:13px;color:var(--soft);margin-top:6px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+</style>
+<aside id="result">
+  <div class="verdict wait" id="verdict"><h2>Waiting for figures</h2><p>Fill in steps 1 to 3.</p></div>
+  <div id="checks"></div>
+  <p class="hint staffonly">When steps 1, 3 and 4 are done, tap Save day. The admin will check the figures against Loyverse.</p>
+  <div class="acts"><button class="pri" id="saveDay">Save day</button><span id="msg2" class="hint"></span></div>
+</aside>
+</main>
+
+<style>
+#pay,.ov{position:fixed;inset:0;background:var(--bg);z-index:8;overflow-y:auto;display:flex;flex-direction:column}
+#pay[hidden],.ov[hidden]{display:none}
+.ptop{position:sticky;top:0;background:var(--bg);padding:14px 0 10px;border-bottom:1px solid var(--line);z-index:1}
+.ptop .wrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.ptop h2{font-size:clamp(26px,5vw,40px)}
+.pbody{flex:1;padding-top:10px;padding-bottom:20px;width:100%}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 88px 110px 44px;gap:8px;align-items:center;padding:5px 0}
+.prow .x{background:transparent;color:var(--soft);border:1px solid var(--line);padding:0;width:44px;font-size:20px}
+.phead{font-size:13px;color:var(--soft);padding-bottom:0}
+.pbar{position:sticky;bottom:0;background:var(--panel);border-top:1px solid var(--line)}
+.pbar .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
+.pbar b{font-size:30px;font-weight:600;font-variant-numeric:tabular-nums}
+@media(max-width:520px){.prow{grid-template-columns:minmax(0,1fr) 74px 84px 40px;gap:6px}.prow .x{width:40px}}
+</style>
+<section id="pay" hidden aria-labelledby="payH">
+  <div class="ptop"><div class="wrap"><button class="sec" id="payBack" type="button">‹ Back</button><div><h2 id="payH">Cash paid out</h2><p class="hint" id="payDate"></p></div></div></div>
+  <div class="wrap pbody">
+    <div class="prow phead"><span>Item</span><span>Qty</span><span>Amount (B$)</span><span></span></div>
+    <div id="plist"></div>
+    <div class="acts" style="margin-top:10px"><button class="sec" id="payAdd" type="button">+ Add item</button><button class="sec" id="payClear" type="button">Clear all</button></div>
+    <p class="hint">Start typing an item to pick from items used before. Qty is optional, e.g. 2 or 4kg. Press Enter in Amount to add the next item.</p>
+    <datalist id="pitems"></datalist>
+  </div>
+  <div class="pbar"><div class="wrap"><div><span class="hint">Total paid out · <span id="pcount">0</span> items</span><br><b id="pTotal">B$ 0.00</b></div><button class="pri" id="payDone" type="button">Done</button></div></div>
+</section>
+
+<style>
+.crow{display:grid;grid-template-columns:minmax(0,1fr) 110px minmax(0,1fr);gap:10px;align-items:center;padding:5px 0;font-variant-numeric:tabular-nums}
+.crow .d{font-size:19px;font-weight:600}
+.crow .a{text-align:right;font-size:17px}
+.crow input{text-align:center}
+.csub{display:flex;justify-content:space-between;padding:10px 0 14px;margin-bottom:8px;border-bottom:1px solid var(--line);color:var(--soft)}
+.csub b{color:var(--ink);font-size:18px}
+#cnt h3{font-size:20px;font-weight:600;margin:8px 0 4px;color:var(--sky)}
+</style>
+<section id="cnt" class="ov" hidden aria-labelledby="cntH">
+  <div class="ptop"><div class="wrap"><button class="sec" id="cntBack" type="button">‹ Back</button><div><h2 id="cntH">Cash count</h2><p class="hint" id="cntDate"></p></div></div></div>
+  <div class="wrap pbody">
+    <p class="hint" id="cntInfo"></p>
+    <div class="crow phead"><span>Denomination</span><span style="text-align:center">Quantity</span><span style="text-align:right">Total</span></div>
+    <h3>Notes</h3><div id="cnN"></div>
+    <div class="csub"><span>Subtotal for notes</span><b id="cnNT">B$ 0.00</b></div>
+    <h3>Coins</h3><div id="cnC"></div>
+    <div class="csub"><span>Subtotal for coins</span><b id="cnCT">B$ 0.00</b></div>
+    <div class="acts"><button class="sec" id="cntClear" type="button">Clear count</button></div>
+  </div>
+  <div class="pbar"><div class="wrap"><div><span class="hint">Total cash in till</span><br><b id="cnTT">B$ 0.00</b></div><button class="pri" id="cntDone" type="button">Done</button></div></div>
+</section>
+
+<style>
+#hist{padding:10px 0 40px}
+#hist h2{font-size:clamp(26px,4vw,34px);margin-bottom:12px}
+#hist table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+#hist th,#hist td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+#hist th:first-child,#hist td:first-child{text-align:left}
+#hist th{color:var(--soft);font-weight:400;font-size:14px}
+#hist tr.click{cursor:pointer}#hist tr.click:hover td{background:var(--panel)}
+.neg{color:var(--pink)}.pos{color:var(--sky)}
+.hhead{display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+</style>
+<section id="hist" class="wrap">
+  <div class="hhead"><h2>Past days</h2><div class="acts"><button class="sec" id="exp">Export CSV</button></div></div>
+  <p class="small" id="laterM"></p>
+  <div class="scroll"><table><thead><tr><th>Date</th><th>Status</th><th>Opening</th><th>Paid out</th><th class="adm">Cash sales</th><th class="adm">Cash diff</th><th class="adm">Card diff</th><th class="adm">Bank diff</th><th>Banked</th><th>Kept</th><th class="adm">Total sales</th></tr></thead><tbody id="hbody"><tr><td colspan="11">Loading…</td></tr></tbody></table></div>
+  <p class="small">Tap a day to open it again. Differences: positive = more than expected, negative = short.</p>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+// Paste your Google Apps Script web app link between the quotes:
+const API='https://script.google.com/macros/s/AKfycbxuGT9kZIRPA2Fhxo3XDLAcamqlRpW-lOwqq4-17LEqiC3pubhTea3yIZ47HRZ28gFt/exec';
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>(n<0?'-':'')+'B$ '+Math.abs(n).toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
+const sfmt=n=>(n>0?'+':'')+fmt(n);
+const num=v=>{if(typeof v==='number')return v;let s=String(v??'').trim();if(!s)return 0;let neg=/^\(.*\)$/.test(s)||/^-/.test(s);s=s.replace(/[^0-9.]/g,'');let n=parseFloat(s)||0;return neg?-n:n};
+const val=id=>{const v=$(id).value;return v===''?null:parseFloat(v)};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const BUCKETS=[['cash','Cash'],['card','Card'],['bibd','BIBD transfer'],['baiduri','Baiduri transfer'],['quickpay','QuickPay (BIBD)'],['later','Paid later (GoMamam)'],['other','Other / ignore']];
+let types=[];let hist=[];
+
+let maps={};try{maps=JSON.parse(localStorage.getItem('tamuMaps')||'{}')}catch(e){}
+const nb=b=>b==='transfer'?'bibd':b;
+const guess=n=>{const s=n.toLowerCase();if(maps[n])return nb(maps[n]);if(/gomamam|grab|panda|delivery/.test(s))return'later';if(/quick\s?pay/.test(s))return'quickpay';if(s.includes('baiduri'))return'baiduri';if(s.includes('cash'))return'cash';if(/card|visa|master|debit|credit|amex|edc/.test(s))return'card';if(/transfer|bank|bibd|qr|online|ewallet|e-wallet|pay|duitnow|progresif/.test(s))return'bibd';return'other'};
+
+function parse(rows){
+  let h=-1;for(let i=0;i<Math.min(rows.length,40);i++){if(rows[i].some(c=>String(c).trim().toLowerCase()==='payment type')){h=i;break}}
+  if(h<0)throw new Error('Could not find a "Payment type" column. Please export "Sales by payment type" or "Receipts" from Loyverse.');
+  const hd=rows[h].map(c=>String(c).trim().toLowerCase());const f=k=>hd.indexOf(k);
+  const pt=f('payment type');
+  let amt=-1;for(const k of['net amount','total collected','net sales','payment amount','amount','total'])if(f(k)>=0){amt=f(k);break}
+  if(amt<0)throw new Error('Found "Payment type" but no amount column.');
+  const refAmt=hd[amt]==='payment amount'?f('refund amount'):-1;
+  const rt=f('receipt type'),st=f('status');
+  const sum={};let split=false,count=0;
+  for(const r of rows.slice(h+1)){
+    const name=String(r[pt]??'').trim();if(!name||/^total/i.test(name))continue;
+    if(st>=0&&/cancel/i.test(String(r[st])))continue;
+    let a=num(r[amt]);if(refAmt>=0)a-=num(r[refAmt]);
+    if(rt>=0&&/refund/i.test(String(r[rt]))&&a>0)a=-a;
+    if(name.includes(','))split=true;
+    sum[name]=(sum[name]||0)+a;count++;
+  }
+  return{list:Object.entries(sum).map(([name,amount])=>({name,amount:Math.round(amount*100)/100,b:guess(name)})),split,count};
+}
+
+function readFile(file){
+  $('fileinfo').textContent='Reading '+file.name+'…';
+  if(!window.XLSX){$('fileinfo').textContent='The file reader did not load. Check your connection and reload.';return}
+  const fr=new FileReader();
+  fr.onload=e=>{try{
+    const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+    const ws=wb.Sheets[wb.SheetNames[0]];
+    const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});
+    const p=parse(rows);types=p.list;
+    $('fileinfo').textContent=file.name+' · '+p.count+' rows read';
+    renderTypes(p.split);calc();
+  }catch(err){$('fileinfo').textContent='';types=[];renderTypes();$('types').innerHTML='<p class="warn">'+esc(err.message)+'</p>'}};
+  fr.readAsArrayBuffer(file);
+}
+
+let pays=[];
+const COMMON=['Plastic small','Container','Tapai','Chicken','Kapur','Kitchen wipes','Daun pisang','Timun','Nuggets','Sawi manis','Limau kasturi','Mee kuning','Mee teow','Dada ayam','Paha ayam','Fresh ayam','Tepung','Karipap','Toilet roll','Kelapa parut','Fumakilla vape','Gas','Ice','Gaji'];
+const blank=()=>({item:'',qty:'',amount:''});
+const filled=()=>pays.filter(p=>String(p.item).trim()||p.amount!=='');
+function payTotal(){return Math.round(pays.reduce((a,p)=>a+(parseFloat(p.amount)||0),0)*100)/100}
+function syncPay(){
+  const t=payTotal(),n=filled().length;
+  $('payout').value=n?t:'';$('payTot').textContent=fmt(t);
+  $('payCnt').textContent=n?n+' item'+(n>1?'s':'')+' ›':'Add items ›';
+  $('pTotal').textContent=fmt(t);$('pcount').textContent=n;calc();
+}
+function renderPays(){
+  $('plist').innerHTML=pays.map((p,i)=>'<div class="prow" data-i="'+i+'"><input aria-label="Item '+(i+1)+'" list="pitems" data-k="item" value="'+esc(p.item)+'" placeholder="Item"><input aria-label="Qty '+(i+1)+'" data-k="qty" value="'+esc(p.qty)+'" placeholder="Qty"><input aria-label="Amount '+(i+1)+'" type="number" inputmode="decimal" step="0.01" data-k="amount" value="'+esc(p.amount)+'" placeholder="0.00"><button class="x" type="button" aria-label="Remove item '+(i+1)+'">×</button></div>').join('');
+  syncPay();
+}
+function updItems(){
+  const seen=new Set(COMMON.map(x=>x.toLowerCase()));const all=[...COMMON];
+  for(const d of hist)for(const p of d.payouts||[]){const k=String(p.item||'').toLowerCase();if(k&&!seen.has(k)){seen.add(k);all.push(p.item)}}
+  $('pitems').innerHTML=all.sort((a,b)=>a.localeCompare(b)).map(x=>'<option value="'+esc(x)+'">').join('');
+}
+function addRow(){pays.push(blank());renderPays();$('plist').lastElementChild.querySelector('input').focus()}
+function openPay(){if(!pays.length)pays.push(blank());renderPays();updItems();$('payDate').textContent='For '+$('date').value;$('pay').hidden=false;document.body.classList.add('payopen');$('pay').scrollTop=0}
+function closePay(){pays=filled();renderPays();$('pay').hidden=true;document.body.classList.remove('payopen');$('payBtn').focus()}
+$('payBtn').addEventListener('click',openPay);
+$('payBack').addEventListener('click',closePay);
+$('payDone').addEventListener('click',closePay);
+$('payAdd').addEventListener('click',addRow);
+let clr=0;
+$('payClear').addEventListener('click',()=>{if(Date.now()-clr<3000){pays=[blank()];renderPays();$('payClear').textContent='Clear all';clr=0}else{clr=Date.now();$('payClear').textContent='Tap again to clear';setTimeout(()=>{$('payClear').textContent='Clear all'},3000)}});
+$('plist').addEventListener('input',e=>{const r=e.target.closest('.prow');if(!r||!e.target.dataset.k)return;pays[+r.dataset.i][e.target.dataset.k]=e.target.value;syncPay()});
+$('plist').addEventListener('click',e=>{if(!e.target.closest('.x'))return;const i=+e.target.closest('.prow').dataset.i;pays.splice(i,1);if(!pays.length)pays.push(blank());renderPays()});
+$('plist').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.dataset.k!=='amount')return;e.preventDefault();const i=+e.target.closest('.prow').dataset.i;if(i===pays.length-1)addRow();else $('plist').children[i+1].querySelector('input').focus()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pay').hidden)closePay()});
+
+const DEN=[[1,'n'],[5,'n'],[10,'n'],[50,'n'],[100,'n'],[0.5,'c'],[0.2,'c'],[0.1,'c'],[0.05,'c'],[0.01,'c']];
+const rnd=n=>Math.round(n*100)/100;
+const dlab=v=>v>=1?'B$ '+v:Math.round(v*100)+(v===0.01?' cent':' cents');
+let den={},cf={},cmode='till';
+const cur=()=>cmode==='till'?den:cf;
+function denTotals(o=den){let n=0,c=0,any=false;for(const[v,t]of DEN){const raw=o[String(v)];if(raw!==undefined&&raw!=='')any=true;const a=(parseInt(raw)||0)*v;if(t==='n')n+=a;else c+=a}return{n:rnd(n),c:rnd(c),t:rnd(n+c),any}}
+function renderCnt(){
+  const o=cur();const row=([v],i)=>'<div class="crow"><span class="d">'+dlab(v)+(cmode==='cf'?'<span class="of">'+(parseInt(den[String(v)])||0)+' in till</span>':'')+'</span><input type="number" inputmode="numeric" min="0" step="1" id="cq'+i+'" data-v="'+v+'" aria-label="Quantity of '+dlab(v)+'" value="'+esc(o[String(v)]??'')+'" placeholder="0"><span class="a" id="ca'+i+'"></span></div>';
+  $('cnN').innerHTML=DEN.map((d,i)=>d[1]==='n'?row(d,i):'').join('');
+  $('cnC').innerHTML=DEN.map((d,i)=>d[1]==='c'?row(d,i):'').join('');
+  syncCnt();
+}
+function syncCnt(){
+  const o=cur();
+  DEN.forEach(([v],i)=>{const el=$('ca'+i);if(!el)return;const q=parseInt(o[String(v)])||0;el.textContent=q?fmt(rnd(q*v)):'—'});
+  const ct=denTotals(o);$('cnNT').textContent=fmt(ct.n);$('cnCT').textContent=fmt(ct.c);$('cnTT').textContent=fmt(ct.t);
+  const t=denTotals(den);$('cashCount').value=t.any?t.t:'';$('cntTot').textContent=t.any?fmt(t.t):'Not counted';
+  syncDep();calc();
+}
+function depDenoms(){const o={};for(const[v]of DEN){const k=String(v);const q=(parseInt(den[k])||0)-(parseInt(cf[k])||0);if(q)o[k]=q}return o}
+function syncDep(){
+  const c=denTotals(cf),t=denTotals(den);
+  $('cfTot').textContent=c.any?fmt(c.t):'Not counted';
+  const bad=DEN.filter(([v])=>(parseInt(cf[String(v)])||0)>(parseInt(den[String(v)])||0));
+  if(!t.any){$('depTot').textContent='—';$('depList').innerHTML='';$('depWarn').textContent=c.any?'Count the cash in the till first (step 3).':'';return}
+  if(!c.any){$('depTot').textContent='—';$('depList').innerHTML='<span>Count the petty cash kept to see what to bank in</span>';$('depWarn').textContent='';return}
+  const d=depDenoms();$('depTot').textContent=fmt(rnd(t.t-c.t));
+  $('depList').innerHTML=DEN.filter(([v])=>d[String(v)]>0).map(([v])=>'<span>'+dlab(v)+' × '+d[String(v)]+'</span>').join('')||'<span>Nothing to bank in</span>';
+  $('depWarn').textContent=bad.length?'Petty cash kept has more than the till for: '+bad.map(([v])=>dlab(v)+' ('+(parseInt(cf[String(v)])||0)+' kept, '+(parseInt(den[String(v)])||0)+' in till)').join(', ')+'. Please recount.':'';
+}
+function openCnt(m){cmode=m==='cf'?'cf':'till';$('cntH').textContent=cmode==='cf'?'Petty cash kept':'Cash count';$('cntInfo').textContent=cmode==='cf'?'Count the notes and coins left in the till for tomorrow. The rest is banked in.':'';$('cnTT').previousElementSibling.previousElementSibling.textContent=cmode==='cf'?'Total petty cash kept':'Total cash in till';renderCnt();$('cntDate').textContent='For '+$('date').value;$('cnt').hidden=false;document.body.classList.add('payopen');$('cnt').scrollTop=0;$('cq0').focus()}
+function closeCnt(){$('cnt').hidden=true;document.body.classList.remove('payopen');$(cmode==='cf'?'cfBtn':'cntBtn').focus()}
+$('cntBtn').addEventListener('click',()=>openCnt('till'));
+$('cfBtn').addEventListener('click',()=>openCnt('cf'));
+$('cntBack').addEventListener('click',closeCnt);
+$('cntDone').addEventListener('click',closeCnt);
+['cnN','cnC'].forEach(id=>$(id).addEventListener('input',e=>{const v=e.target.dataset.v;if(!v)return;cur()[v]=e.target.value;syncCnt()}));
+$('cnt').addEventListener('keydown',e=>{if(e.key==='Escape')closeCnt();if(e.key==='Enter'&&e.target.dataset.v){e.preventDefault();const i=+e.target.id.slice(2);(i<DEN.length-1?$('cq'+(i+1)):$('cntDone')).focus()}});
+let cclr=0;
+$('cntClear').addEventListener('click',()=>{if(Date.now()-cclr<3000){if(cmode==='cf')cf={};else den={};renderCnt();$('cntClear').textContent='Clear count';cclr=0}else{cclr=Date.now();$('cntClear').textContent='Tap again to clear';setTimeout(()=>{$('cntClear').textContent='Clear count'},3000)}});
+
+let cfwdFrom='';
+function setCfwdLock(){const l=!!cfwdFrom;$('cfwd').readOnly=l;$('openHint').textContent=l?'From step 4 on '+odate(cfwdFrom)+'. To change it, edit that day.':'Petty cash kept from the previous day';}
+function syncOpen(){const a=val('cfwd'),b=val('topup');$('opening').value=(a===null&&b===null)?'':rnd((a||0)+(b||0));$('openTot').textContent=fmt(rnd((a||0)+(b||0)));calc()}
+$('cfwd').addEventListener('input',syncOpen);$('topup').addEventListener('input',syncOpen);
+
+let role='admin',curChecked=false;
+function applyRole(){document.body.classList.toggle('staff',role==='staff');const r=$('roleTag');if(r)r.textContent=role==='staff'?'Signed in as staff':(r.dataset.web?'Signed in as admin':'');renderHist()}
+function totals(){const t={cash:0,card:0,bibd:0,baiduri:0,quickpay:0,later:0,other:0};for(const x of types)t[nb(x.b)]+=x.amount;t.transfer=t.bibd+t.baiduri+t.quickpay;return t}
+
+function renderTypes(split){
+  if(!types.length){$('types').innerHTML='';return}
+  const opts=b=>BUCKETS.map(([k,l])=>'<option value="'+k+'"'+(k===b?' selected':'')+'>'+l+'</option>').join('');
+  $('types').innerHTML='<table><thead><tr><th>Loyverse payment type</th><th class="n">Amount</th><th>Counts as</th></tr></thead><tbody>'+
+    types.map((x,i)=>'<tr><td>'+esc(x.name)+'</td><td class="n">'+fmt(x.amount)+'</td><td><select data-i="'+i+'" aria-label="Counts as">'+opts(x.b)+'</select></td></tr>').join('')+
+    '</tbody></table>'+(split?'<p class="warn">Some receipts were paid with more than one method. Check those in Loyverse and adjust by hand.</p>':'')+
+    '<p class="hint">Check each payment type is matched correctly. Your choice is remembered next time.</p>';
+}
+$('types').addEventListener('change',e=>{const s=e.target.closest('select');if(!s)return;const x=types[+s.dataset.i];x.b=s.value;maps[x.name]=s.value;try{localStorage.setItem('tamuMaps',JSON.stringify(maps))}catch(er){}calc()});
+
+function check(label,exp,act,tol,extra,skip){
+  if(act===null&&skip&&Math.abs(exp)<0.005)return{label,exp,act,diff:0,ok:true,none:true,extra};
+  if(act===null)return{label,exp,act,diff:null,ok:null,extra};
+  const diff=Math.round((act-exp)*100)/100;return{label,exp,act,diff,ok:Math.abs(diff)<=tol,extra};
+}
+function calc(){
+  const t=totals();const tol=val('tol')??0;const open=val('opening')??0;const pay=val('payout')??0;
+  const have=types.length>0;
+  const cs=[
+    check('Cash',open+t.cash-pay,val('cashCount'),tol,'Opening '+fmt(open)+((val('topup')||0)?' (incl. top-up '+fmt(val('topup'))+')':'')+' + cash sales '+fmt(t.cash)+(pay?' − paid out '+fmt(pay):'')),
+    check('Card',t.card,val('cardBank'),tol,''),
+    check('BIBD transfer',t.bibd,val('bibdBank'),tol,'',have),
+    check('Baiduri transfer',t.baiduri,val('baidBank'),tol,'',have),
+    check('QuickPay (BIBD)',t.quickpay,val('qpBank'),tol,'',have)
+  ];
+  $('checks').innerHTML=cs.map(c=>{
+    if(c.none)return '<div class="chk"><h3>'+c.label+'<span class="tag">No sales today</span></h3></div>';
+    const tag=c.ok===null||!have?'<span class="tag">Waiting</span>':c.ok?'<span class="tag ok">Tallies</span>':'<span class="tag bad">'+(c.diff<0?'Short':'Over')+' '+fmt(Math.abs(c.diff))+'</span>';
+    return '<div class="chk"><h3>'+c.label+tag+'</h3><div class="nums"><div><span>Expected</span><b>'+(have?fmt(c.exp):'—')+'</b></div><div><span>Actual</span><b>'+(c.act===null?'—':fmt(c.act))+'</b></div><div><span>Difference</span><b class="'+(c.diff===null||!have?'':c.ok?'pos':'neg')+'">'+(c.diff===null||!have?'—':sfmt(c.diff))+'</b></div></div>'+(c.extra&&have?'<p class="small">'+esc(c.extra)+'</p>':'')+'</div>'
+  }).join('')+(have&&t.later?'<p class="small">'+fmt(t.later)+' from GoMamam is paid at month end, so it is not checked today.</p>':'')+(have&&t.other?'<p class="small">'+fmt(t.other)+' in "Other / ignore" is not checked.</p>':'');
+  const v=$('verdict');
+  if(!have){v.className='verdict wait';v.innerHTML='<h2>Waiting for figures</h2><p>Upload the Loyverse sales file in step 2.</p>';return cs}
+  const done=cs.filter(c=>c.ok!==null&&!c.none),bad=done.filter(c=>!c.ok);
+  const sales=t.cash+t.card+t.transfer+t.later+t.other,N=cs.length;
+  if(!done.length&&!cs.some(c=>c.none&&false)){v.className='verdict wait';v.innerHTML='<h2>Sales '+fmt(sales)+'</h2><p>Now enter what you have in step 3.</p>'}
+  else if(bad.length){const net=bad.reduce((a,c)=>a+c.diff,0);v.className='verdict bad';v.innerHTML='<h2>'+bad.map(c=>c.label).join(', ')+' '+(bad.length>1?'do':'does')+' not tally</h2><p>Net difference '+sfmt(net)+' · total sales '+fmt(sales)+'</p>'}
+  else{v.className='verdict';v.innerHTML='<h2>'+(done.length===N?'Everything tallies':'Tallies so far')+'</h2><p>Total sales '+fmt(sales)+(done.length<N?' · '+(N-done.length)+' check(s) still to enter':'')+'</p>'}
+  return cs;
+}
+
+['opening','payout','tol','cashCount','cardBank','bibdBank','baidBank','qpBank'].forEach(id=>$(id).addEventListener('input',calc));
+$('file').addEventListener('change',e=>{if(e.target.files[0])readFile(e.target.files[0])});
+const dp=$('drop');
+dp.addEventListener('dragover',e=>{e.preventDefault();dp.classList.add('on')});
+dp.addEventListener('dragleave',()=>dp.classList.remove('on'));
+dp.addEventListener('drop',e=>{e.preventDefault();dp.classList.remove('on');if(e.dataTransfer.files[0])readFile(e.dataTransfer.files[0])});
+
+function record(){
+  const t=totals();const cs=calc();const r2=n=>Math.round(n*100)/100;
+  return{date:$('date').value,opening:val('opening'),cfwd:val('cfwd'),topup:val('topup'),cfwdFrom,payout:val('payout'),payouts:pays.filter(p=>String(p.item).trim()||p.amount!=='').map(p=>({item:String(p.item).trim(),qty:String(p.qty).trim(),amount:parseFloat(p.amount)||0})),tol:val('tol'),cashCount:val('cashCount'),cardBank:val('cardBank'),bibdBank:val('bibdBank'),baidBank:val('baidBank'),qpBank:val('qpBank'),trfBank:[val('bibdBank'),val('baidBank'),val('qpBank')].some(x=>x!==null)?r2((val('bibdBank')||0)+(val('baidBank')||0)+(val('qpBank')||0)):null,notes:$('notes').value,countBy:$('countBy').value.trim(),cf:Object.fromEntries(Object.entries(cf).filter(([k,v])=>v!==''&&!isNaN(parseInt(v))).map(([k,v])=>[k,parseInt(v)])),cfTotal:denTotals(cf).any?denTotals(cf).t:null,depTotal:denTotals(cf).any&&denTotals(den).any?rnd(denTotals(den).t-denTotals(cf).t):null,depDenoms:denTotals(cf).any&&denTotals(den).any?depDenoms():{},denoms:Object.fromEntries(Object.entries(den).filter(([k,v])=>v!==''&&!isNaN(parseInt(v))).map(([k,v])=>[k,parseInt(v)])),
+    types:types.map(x=>({name:x.name,amount:x.amount,b:x.b})),cashSales:r2(t.cash),cardSales:r2(t.card),trfSales:r2(t.transfer),bibdSales:r2(t.bibd),baidSales:r2(t.baiduri),qpSales:r2(t.quickpay),laterSales:r2(t.later),otherSales:r2(t.other),
+    cashDiff:types.length?cs[0].diff:null,cardDiff:types.length?cs[1].diff:null,bibdDiff:types.length?cs[2].diff:null,baidDiff:types.length?cs[3].diff:null,qpDiff:types.length?cs[4].diff:null,trfDiff:types.length&&cs.slice(2).some(c=>c.diff!==null)?r2(cs.slice(2).reduce((a,c)=>a+(c.diff||0),0)):null,savedAt:new Date().toISOString()};
+}
+async function save(msgId){
+  const m=$(msgId);const r=record();if(!r.date){m.textContent='Pick a date first.';return}
+  if(role==='staff'&&curChecked){m.textContent='This day has been checked by admin. Please ask admin to make changes.';return}m.textContent='Saving…';
+  try{await api('save',{day:r});m.textContent=role==='staff'?'Saved. The admin will check it against Loyverse.':'Saved '+r.date;loadList()}catch(e){m.textContent=e.message}
+}
+$('saveOpen').addEventListener('click',()=>save('msg1'));
+$('saveDay').addEventListener('click',()=>save('msg2'));
+
+function fill(d){
+  curChecked=isChecked(d);cfwdFrom=d?.cfwdFrom||'';$('cfwd').value=d?.cfwd??d?.opening??'';$('topup').value=d?.topup??'';setCfwdLock();syncOpen();pays=(d?.payouts||[]).map(p=>({item:p.item||'',qty:p.qty||'',amount:p.amount??''}));if(!pays.length&&d?.payout)pays=[{item:'Cash paid out',qty:'',amount:d.payout}];syncPay();if(d?.tol!=null)$('tol').value=d.tol;
+  $('cashCount').value=d?.cashCount??'';$('cardBank').value=d?.cardBank??'';$('bibdBank').value=d?.bibdBank??(d?.bibdBank===undefined?d?.trfBank??'':'');$('baidBank').value=d?.baidBank??'';$('qpBank').value=d?.qpBank??'';$('notes').value=d?.notes??'';$('countBy').value=d?.countBy??'';den=d?.denoms?{...d.denoms}:{};cf=d?.cf?{...d.cf}:{};cmode='till';renderCnt();if(!d)prefillOpening();if(!denTotals().any){$('cashCount').value=d?.cashCount??'';$('cntTot').textContent=d?.cashCount!=null?fmt(d.cashCount):'Not counted';calc()}
+  types=(d?.types||[]).map(x=>({...x,b:nb(x.b)}));$('fileinfo').textContent=types.length?'Sales loaded from saved day':'';renderTypes();calc();
+}
+async function loadDate(){
+  const dt=$('date').value;const h=hist.find(x=>x.date===dt);
+  if(h){fill(h);return}
+  fill(null);
+}
+$('date').addEventListener('change',()=>{loadDate();renderLater()});
+
+function renderLater(){
+  const ym=($('date').value||today()).slice(0,7);const ds=hist.filter(d=>String(d.date).startsWith(ym)&&d.laterSales);
+  const sum=rnd(ds.reduce((a,d)=>a+d.laterSales,0));
+  const mn=new Date(ym+'-01T12:00').toLocaleString('en-GB',{month:'long',year:'numeric'});
+  $('laterM').textContent=ds.length?'GoMamam to be paid for '+mn+': '+fmt(sum)+' from '+ds.length+' saved day'+(ds.length>1?'s':'')+'. Check this against the GoMamam payment.':'';
+}
+const odate=iso=>{const[y,m,dd]=String(iso).split('-').map(Number);if(!dd)return iso;const sfx=(dd%10===1&&dd!==11)?'st':(dd%10===2&&dd!==12)?'nd':(dd%10===3&&dd!==13)?'rd':'th';return dd+sfx+' '+new Date(y,m-1,dd).toLocaleString('en-GB',{month:'short'})+' '+y};
+function prefillOpening(){
+  if($('cfwd').value!==''||hist.some(x=>x.date===$('date').value))return;
+  const prev=hist.filter(x=>x.date<$('date').value&&x.cfTotal!=null).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  if(prev){$('cfwd').value=prev.cfTotal;cfwdFrom=prev.date;setCfwdLock();syncOpen()}
+}
+const isChecked=d=>!!(d&&((d.types&&d.types.length)||d.checked));
+function status(d){
+  if(!isChecked(d))return '<span class="st">Waiting for admin</span>';
+  if(role==='staff')return '<span class="st ok">Checked</span>';
+  const tl=d.tol??0.5;const bad=[d.cashDiff,d.cardDiff,d.bibdDiff,d.baidDiff,d.qpDiff,d.bibdDiff===undefined?d.trfDiff:null].some(x=>x!=null&&Math.abs(x)>tl+1e-9);
+  return bad?'<span class="st bad">Does not tally</span>':'<span class="st ok">Tallies</span>';
+}
+function renderHist(){renderLater();prefillOpening();
+  const c=n=>n==null?'—':'<span class="'+(Math.abs(n)<0.005?'':n<0?'neg':'pos')+'">'+sfmt(n)+'</span>';
+  const A=x=>'<td class="adm">'+x+'</td>';
+  $('hbody').innerHTML=hist.length?hist.map(d=>'<tr class="click" data-d="'+esc(d.date)+'"><td>'+esc(d.date)+'</td><td>'+status(d)+'</td><td>'+(d.opening==null?'—':fmt(d.opening))+'</td><td>'+(d.payout==null?'—':fmt(d.payout))+'</td>'+A(fmt(d.cashSales||0))+A(c(d.cashDiff))+A(c(d.cardDiff))+A(c(d.trfDiff))+'<td>'+(d.depTotal==null?'—':fmt(d.depTotal))+'</td><td>'+(d.cfTotal==null?'—':fmt(d.cfTotal))+'</td>'+A(fmt((d.cashSales||0)+(d.cardSales||0)+(d.trfSales||0)+(d.laterSales||0)+(d.otherSales||0)))+'</tr>').join(''):'<tr><td colspan="11">No days saved yet.</td></tr>';
+}
+$('hbody').addEventListener('click',e=>{const tr=e.target.closest('tr[data-d]');if(!tr)return;$('date').value=tr.dataset.d;loadDate();window.scrollTo({top:0,behavior:'smooth'})});
+
+function csv(){
+  const cols=['date','cfwd','topup','opening','payout','payoutItems','cashSales','cardSales','laterSales','otherSales','cashCount','cardBank','bibdSales','bibdBank','bibdDiff','baidSales','baidBank','baidDiff','qpSales','qpBank','qpDiff','cashDiff','cardDiff','trfDiff','countBy','cashCountDetail','cfTotal','depTotal','depositDetail','notes'];
+  const q=v=>{v=v??'';v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  return [cols.join(',')].concat(hist.map(d=>({...d,depositDetail:Object.entries(d.depDenoms||{}).map(([k,v])=>'B$'+k+' x '+v).join('; '),cashCountDetail:Object.entries(d.denoms||{}).map(([k,v])=>'B$'+k+' x '+v).join('; '),payoutItems:(d.payouts||[]).map(p=>p.item+(p.qty?' ('+p.qty+')':'')+' '+(+p.amount).toFixed(2)).join('; ')})).map(d=>cols.map(k=>q(d[k])).join(','))).join('\n');
+}
+$('exp').addEventListener('click',async()=>{
+  const data=csv();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download='tamu-cafe-cash-up.csv';document.body.appendChild(a);a.click();a.remove();
+});
+
+$('date').value=today();calc();
+
+const ERR={checked:'This day has been checked by admin. Please ask admin to make changes.',pin:'Wrong PIN.',locked:'Too many wrong tries. Please wait 15 minutes.',nopin:'The PIN has not been set up in Google Apps Script yet.'};
+let pin='';try{pin=sessionStorage.getItem('tamuPin')||''}catch(e){}
+async function api(action,extra){
+  if(API.startsWith('PASTE'))throw new Error('The Google Apps Script link has not been added to this page yet.');
+  let res;
+  try{res=await (await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,pin,...extra})})).json()}
+  catch(e){throw new Error('Could not reach Google Sheets. Check the internet connection.')}
+  if(!res.ok){if(res.error==='pin'||res.error==='locked')lock(ERR[res.error]);throw new Error(ERR[res.error]||'Something went wrong: '+res.error)}
+  return res;
+}
+function lock(msg){pin='';try{sessionStorage.removeItem('tamuPin')}catch(e){}document.body.classList.add('locked');$('lock').hidden=false;$('pin').value='';$('lockmsg').textContent=msg||''}
+async function loadList(){
+  try{const r=await api('list');hist=r.days||[];renderHist();if(!$('opening').value&&!types.length)loadDate()}
+  catch(e){$('hbody').innerHTML='<tr><td colspan="11">'+esc(e.message)+'</td></tr>'}
+}
+async function unlock(){
+  $('pinbtn').disabled=true;$('lockmsg').textContent='Checking…';
+  try{const v=await api('verify');role=v.role==='staff'?'staff':'admin';applyRole();try{sessionStorage.setItem('tamuPin',pin)}catch(e){}
+    document.body.classList.remove('locked');$('lock').hidden=true;$('lockmsg').textContent='';loadList()}
+  catch(e){$('lockmsg').textContent=e.message}
+  $('pinbtn').disabled=false;
+}
+$('lockf').addEventListener('submit',e=>{e.preventDefault();pin=$('pin').value.trim();if(pin)unlock()});
+$('lockBtn').addEventListener('click',()=>{fill(null);hist=[];renderHist();lock('Locked.')});
+if(pin)unlock();else $('pin').focus();
+}
+</script>
+</body>
+</html>
 
